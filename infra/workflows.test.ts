@@ -93,13 +93,34 @@ describe("the icons workflow", () => {
     expect(icons["on"]).toEqual({ schedule: [{ cron: "20 12 * * *" }], workflow_dispatch: null });
   });
 
-  test("reads by default; only the check writes, and only issues; only the post asks for an OIDC token; no secret", () => {
+  test("reads by default; only the check writes, and only issues; only the post asks for an OIDC token; only keep-alive manages workflows; no secret", () => {
     expect(icons["permissions"]).toEqual({ contents: "read" });
     const all = jobs(icons);
-    expect(Object.keys(all)).toEqual(["check", "notify"]);
+    expect(Object.keys(all)).toEqual(["check", "notify", "keep-alive"]);
     expect(all["check"]?.["permissions"]).toEqual({ contents: "read", issues: "write" });
     expect(all["notify"]?.["permissions"]).toEqual({ "id-token": "write" });
     expect(JSON.stringify(icons)).not.toContain("secrets.");
+  });
+
+  test("re-enables itself on every run, in a job that waits for nothing and may only manage workflows", () => {
+    // GitHub disables a public repository's schedules after 60 days without activity; that re-enabling prevents it is
+    // likely, not documented or proven (Taka499/nudge, decision A31).
+    expect(jobs(icons)["keep-alive"]).toEqual({
+      "runs-on": "ubuntu-latest",
+      "timeout-minutes": 5,
+      permissions: { actions: "write" },
+      steps: [
+        {
+          name: "Re-enable this workflow",
+          env: { GH_TOKEN: "${{ github.token }}" },
+          run: [
+            'state="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/icons.yml" --jq .state)"',
+            'if [ "$state" != disabled_manually ]; then gh api --silent -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/icons.yml/enable"; fi',
+            "",
+          ].join("\n"),
+        },
+      ],
+    });
   });
 
   test("checks with this Bun, then keeps the issue with the run's own token", () => {
