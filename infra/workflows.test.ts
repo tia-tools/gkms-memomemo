@@ -103,15 +103,21 @@ describe("the icons workflow", () => {
   });
 
   test("re-enables itself on every run, in a job that waits for nothing and may only manage workflows", () => {
-    // GitHub disables a public repository's schedules after 60 days without activity (Taka499/nudge, decision A31).
+    // GitHub disables a public repository's schedules after 60 days without activity; that re-enabling prevents it is
+    // likely, not documented (Taka499/nudge, decision A31).
     expect(jobs(icons)["keep-alive"]).toEqual({
       "runs-on": "ubuntu-latest",
+      "timeout-minutes": 5,
       permissions: { actions: "write" },
       steps: [
         {
           name: "Re-enable this workflow",
           env: { GH_TOKEN: "${{ github.token }}" },
-          run: 'gh api --silent -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/icons.yml/enable"',
+          run: [
+            'state="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/icons.yml" --jq .state)"',
+            'if [ "$state" != disabled_manually ]; then gh api --silent -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/icons.yml/enable"; fi',
+            "",
+          ].join("\n"),
         },
       ],
     });
