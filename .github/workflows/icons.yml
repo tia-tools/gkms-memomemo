@@ -7,7 +7,7 @@
 # issue is written with this run's own token, the post goes with a GitHub OIDC token
 # (Taka499/nudge). infra/workflows.test.ts pins its shape. GitHub stops a public repository's schedule
 # after 60 days without activity; the job keep-alive is there to prevent that, which is
-# likely but not proven. If the daily runs stop all the same, re-enable the workflow from the Actions tab.
+# likely but not documented or proven. If the daily runs stop all the same, re-enable the workflow from the Actions tab.
 name: Icons
 
 on:
@@ -60,9 +60,10 @@ jobs:
           url: ${{ needs.check.outputs.url }}
 
   # GitHub disables a public repository's schedules after 60 days without activity, so every run
-  # re-enables this workflow, unless a person disabled it while the run was under way. GitHub does
-  # not document that this restarts the 60 days, so it is a likely prevention, not a proven one
-  # (Taka499/nudge, docs/plans/EXECPLAN_NUDGE.md decision A31).
+  # re-enables this workflow, unless it finds that a person disabled it while the run was under way; a
+  # disable in the instant between the two calls is undone. GitHub does not document that this restarts
+  # the 60 days, so it is a likely prevention, not a proven one (Taka499/nudge,
+  # docs/plans/EXECPLAN_NUDGE.md decision A31).
   keep-alive:
     runs-on: ubuntu-latest
     timeout-minutes: 5

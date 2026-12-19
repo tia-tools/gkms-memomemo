@@ -104,7 +104,7 @@ describe("the icons workflow", () => {
 
   test("re-enables itself on every run, in a job that waits for nothing and may only manage workflows", () => {
     // GitHub disables a public repository's schedules after 60 days without activity; that re-enabling prevents it is
-    // likely, not documented (Taka499/nudge, decision A31).
+    // likely, not documented or proven (Taka499/nudge, decision A31).
     expect(jobs(icons)["keep-alive"]).toEqual({
       "runs-on": "ubuntu-latest",
       "timeout-minutes": 5,
